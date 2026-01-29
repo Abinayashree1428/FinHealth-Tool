@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/sidebar';
 import { LayoutDashboard, Settings, Bot } from 'lucide-react';
 import { usePathname } from 'next/navigation';
+import { ThemeToggle } from '../ui/theme-toggle';
 
 export default function AppSidebar() {
   const pathname = usePathname();
@@ -34,17 +35,20 @@ export default function AppSidebar() {
               Dashboard
             </SidebarMenuButton>
           </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton href="#" tooltip="Settings">
+            <SidebarMenuButton 
+              href="/settings"
+              isActive={pathname === '/settings'}
+              tooltip="Settings"
+            >
               <Settings />
               Settings
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+      </SidebarContent>
+      <SidebarFooter>
+        <ThemeToggle />
       </SidebarFooter>
     </>
   );
