@@ -10,16 +10,15 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth, useFirestore } from '@/firebase';
+import { useAuth, useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
 import {
   createUserWithEmailAndPassword,
 } from 'firebase/auth';
-import { doc, setDoc, collection } from 'firebase/firestore';
+import { doc, collection } from 'firebase/firestore';
 import { Bot } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
 export default function SignupPage() {
@@ -45,12 +44,12 @@ export default function SignupPage() {
     e.preventDefault();
     setLoading(true);
 
-    if (!firestore) {
+    if (!firestore || !auth) {
       setLoading(false);
       toast({
         variant: 'destructive',
         title: 'Sign up failed',
-        description: 'Firestore is not available. Please try again later.',
+        description: 'Services not available. Please try again later.',
       });
       return;
     }
@@ -62,22 +61,24 @@ export default function SignupPage() {
       if (user) {
         // Create a new SME document with an auto-generated ID
         const smeDocRef = doc(collection(firestore, 'smes'));
-        await setDoc(smeDocRef, {
+        const smeData = {
           id: smeDocRef.id,
           name: smeName,
           industry: 'Not specified',
           language: 'English',
-        });
+        };
+        setDocumentNonBlocking(smeDocRef, smeData, {});
 
         // Create a user profile document
         const userDocRef = doc(firestore, 'users', user.uid);
-        await setDoc(userDocRef, {
+        const userData = {
           id: user.uid,
           email: user.email,
           firstName,
           lastName,
           smeId: smeDocRef.id,
-        });
+        };
+        setDocumentNonBlocking(userDocRef, userData, {});
         
         toast({
           title: 'Account created!',

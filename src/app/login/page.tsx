@@ -37,6 +37,15 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    if (!auth) {
+      setLoading(false);
+      toast({
+        variant: 'destructive',
+        title: 'Sign in failed',
+        description: 'Authentication service not available. Please try again later.',
+      });
+      return;
+    }
     try {
       await signInWithEmailAndPassword(auth, email, password);
       toast({
@@ -48,7 +57,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Sign in failed',
-        description: error.message,
+        description: 'Please check your email and password and try again.',
       });
     }
   };
