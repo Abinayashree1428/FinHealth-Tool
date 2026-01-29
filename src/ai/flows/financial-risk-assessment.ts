@@ -12,14 +12,9 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const FinancialRiskAssessmentInputSchema = z.object({
-  revenueStreams: z.string().describe('Description of the company\'s revenue streams.'),
-  costStructures: z.string().describe('Description of the company\'s cost structures.'),
-  expenseCategories: z.string().describe('Detailed breakdown of the company\'s expense categories.'),
-  accountsReceivable: z.string().describe('Information about the company\'s accounts receivable.'),
-  accountsPayable: z.string().describe('Information about the company\'s accounts payable.'),
-  inventoryLevels: z.string().describe('Information about the company\'s inventory levels, if applicable.'),
-  loanObligations: z.string().describe('Details of the company\'s loan and credit obligations.'),
-  taxComplianceMetadata: z.string().describe('Metadata related to the company\'s tax deductions and compliance.'),
+  financialStatementDataUri: z.string().describe(
+    "A financial statement file (PDF, CSV, or XLSX) as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+  ),
   industry: z.string().describe('The industry the company operates in.'),
 });
 export type FinancialRiskAssessmentInput = z.infer<typeof FinancialRiskAssessmentInputSchema>;
@@ -41,18 +36,11 @@ const prompt = ai.definePrompt({
   output: {schema: FinancialRiskAssessmentOutputSchema},
   prompt: `You are an AI financial analyst specializing in risk assessment for SMEs.
 
-  Evaluate the creditworthiness and financial risks of the company based on the provided financial data and industry.
+  Evaluate the creditworthiness and financial risks of the company based on the provided financial statement and industry.
   Provide actionable recommendations to mitigate these risks.
 
   Industry: {{{industry}}}
-  Revenue Streams: {{{revenueStreams}}}
-  Cost Structures: {{{costStructures}}}
-  Expense Categories: {{{expenseCategories}}}
-  Accounts Receivable: {{{accountsReceivable}}}
-  Accounts Payable: {{{accountsPayable}}}
-  Inventory Levels: {{{inventoryLevels}}}
-  Loan Obligations: {{{loanObligations}}}
-  Tax Compliance Metadata: {{{taxComplianceMetadata}}}
+  Financial Statement: {{media url=financialStatementDataUri}}
 
   Your assessment should cover creditworthiness, potential financial risks, and recommendations for improvement. Adhere to the output schema descriptions when producing the response.
   `,

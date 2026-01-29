@@ -9,21 +9,31 @@ import {
   type ActionableInsightOutput,
 } from '@/ai/flows/actionable-insight-generator';
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ACCEPTED_FILE_TYPES = [
+  'application/pdf',
+  'text/csv',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-excel',
+];
+
 const FormSchema = z.object({
-  revenueStreams: z.string().min(10, 'Please provide more detail.'),
-  costStructures: z.string().min(10, 'Please provide more detail.'),
-  expenseCategories: z.string().min(10, 'Please provide more detail.'),
-  accountsReceivable: z.string().min(10, 'Please provide more detail.'),
-  accountsPayable: z.string().min(10, 'Please provide more detail.'),
-  inventoryLevels: z.string(),
-  loanObligations: z.string(),
-  taxComplianceMetadata: z.string(),
+  financialStatementFile: z
+    .instanceof(File)
+    .refine(file => file.size > 0, 'Please upload a file.')
+    .refine(file => file.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+    .refine(
+      file => ACCEPTED_FILE_TYPES.includes(file.type),
+      'Invalid file format. Only PDF, CSV, and XLSX are supported.'
+    ),
   industry: z.string().min(1, 'Please select an industry.'),
 });
 
 export type AnalysisState = {
   message?: string | null;
   errors?: {
+    financialStatementFile?: string[];
+    industry?: string[];
     [key: string]: string[] | undefined;
   };
   analysis?: {
@@ -37,14 +47,7 @@ export async function getFinancialAnalysis(
   formData: FormData
 ): Promise<AnalysisState> {
   const validatedFields = FormSchema.safeParse({
-    revenueStreams: formData.get('revenueStreams'),
-    costStructures: formData.get('costStructures'),
-    expenseCategories: formData.get('expenseCategories'),
-    accountsReceivable: formData.get('accountsReceivable'),
-    accountsPayable: formData.get('accountsPayable'),
-    inventoryLevels: formData.get('inventoryLevels') || 'Not applicable',
-    loanObligations: formData.get('loanObligations') || 'None',
-    taxComplianceMetadata: formData.get('taxComplianceMetadata') || 'Not applicable',
+    financialStatementFile: formData.get('financialStatementFile'),
     industry: formData.get('industry'),
   });
 
@@ -56,14 +59,23 @@ export async function getFinancialAnalysis(
     };
   }
 
-  const data = validatedFields.data;
-  // Rename for matching the second flow's input schema
-  const insightsInput = { ...data, taxDeductions: data.taxComplianceMetadata };
+  const { financialStatementFile, industry } = validatedFields.data;
+
+  // Convert file to data URI
+  const buffer = await financialStatementFile.arrayBuffer();
+  const base64 = Buffer.from(buffer).toString('base64');
+  const dataUri = `data:${financialStatementFile.type};base64,${base64}`;
+
+  // Prepare input for AI flows.
+  const flowInput = {
+    industry: industry,
+    financialStatementDataUri: dataUri,
+  };
 
   try {
     const [riskResult, insightsResult] = await Promise.all([
-      financialRiskAssessment(data),
-      generateActionableInsights(insightsInput),
+      financialRiskAssessment(flowInput),
+      generateActionableInsights(flowInput),
     ]);
 
     return {

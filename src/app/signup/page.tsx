@@ -14,15 +14,13 @@ import { useAuth, useFirestore } from '@/firebase';
 import {
   createUserWithEmailAndPassword,
 } from 'firebase/auth';
-import { doc, setDoc, addDoc, collection } from 'firebase/firestore';
+import { doc, setDoc, collection } from 'firebase/firestore';
 import { Bot } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-
 
 export default function SignupPage() {
   const auth = useAuth();
@@ -46,40 +44,47 @@ export default function SignupPage() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+
+    if (!firestore) {
+      setLoading(false);
+      toast({
+        variant: 'destructive',
+        title: 'Sign up failed',
+        description: 'Firestore is not available. Please try again later.',
+      });
+      return;
+    }
+
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
       if (user) {
-        // Create a new SME document
-        const smeRef = collection(firestore, 'smes');
-        const newSmeDoc = await addDoc(smeRef, {
+        // Create a new SME document with an auto-generated ID
+        const smeDocRef = doc(collection(firestore, 'smes'));
+        await setDoc(smeDocRef, {
+          id: smeDocRef.id,
           name: smeName,
           industry: 'Not specified',
           language: 'English',
         });
-        const smeId = newSmeDoc.id;
-        
-        // The addDoc function does not return the document with its ID. Let's update it.
-        const smeDocRef = doc(firestore, 'smes', smeId);
-        await setDoc(smeDocRef, { id: smeId }, { merge: true });
-
 
         // Create a user profile document
         const userDocRef = doc(firestore, 'users', user.uid);
-        setDocumentNonBlocking(userDocRef, {
+        await setDoc(userDocRef, {
           id: user.uid,
           email: user.email,
           firstName,
           lastName,
-          smeId: smeId,
-        }, { merge: true });
+          smeId: smeDocRef.id,
+        });
         
         toast({
           title: 'Account created!',
           description: 'You will be redirected to the dashboard.',
         });
-        router.push('/');
+        // The onAuthStateChanged listener will update the user state, and the
+        // useEffect hook will redirect to the home page.
       }
     } catch (error: any) {
       setLoading(false);
@@ -121,6 +126,7 @@ export default function SignupPage() {
                   required
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
+                  autoComplete="given-name"
                 />
               </div>
               <div className="space-y-2">
@@ -130,6 +136,7 @@ export default function SignupPage() {
                   required
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
+                  autoComplete="family-name"
                 />
               </div>
             </div>
@@ -141,6 +148,7 @@ export default function SignupPage() {
                 required
                 value={smeName}
                 onChange={(e) => setSmeName(e.target.value)}
+                autoComplete="organization"
               />
             </div>
             <div className="space-y-2">
@@ -152,6 +160,7 @@ export default function SignupPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
               />
             </div>
             <div className="space-y-2">
@@ -162,6 +171,7 @@ export default function SignupPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
               />
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
