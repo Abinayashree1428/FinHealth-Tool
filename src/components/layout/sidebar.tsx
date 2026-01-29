@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/sidebar';
 import { LayoutDashboard, Settings, Bot } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { ThemeToggle } from '../ui/theme-toggle';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 
 export default function AppSidebar() {
   const pathname = usePathname();
