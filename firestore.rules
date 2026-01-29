@@ -1,0 +1,210 @@
+/**
+ * Core Philosophy: This ruleset enforces a security model based on Small and Medium Enterprise (SME) membership.
+ * A user's access to business data is determined by their association with a specific SME, which is
+ * defined in their user profile. Data is strictly segregated into user-private settings (e.g., themes)
+ * and SME-private data (e.g., financials).
+ *
+ * Data Structure: The data is organized into two primary top-level collections:
+ * 1. /users/{userId}: Contains individual user profiles and their private subcollections like theme and button settings.
+ * 2. /smes/{smeId}: Contains business profiles and their private subcollections like financial statements, bank integrations, and logos.
+ *
+ * Key Security Decisions:
+ * - A user's access to any data under `/smes/{smeId}` is granted only if their document at `/users/{request.auth.uid}` contains a matching `smeId` field. This requires a `get()` call to the user's document for authorization checks.
+ * - User-specific data under `/users/{userId}` is strictly accessible only by the authenticated owner of that data.
+ * - Listing of the top-level `/users` and `/smes` collections is prohibited to prevent enumeration of all users or businesses on the platform.
+ * - There is no global public or admin access; all permissions are derived from user authentication and their explicit SME affiliation.
+ *
+ * Denormalization for Authorization: The core authorization strategy relies on the `smeId` field being denormalized onto each `/users/{userId}` document.
+ * This `smeId` acts as a key, granting the user access to the entire data tree under the corresponding `/smes/{smeId}` path. This lookup-based approach
+ * avoids complex and unscalable rules while ensuring that a user's permissions are centrally managed from their own profile.
+ *
+ * Structural Segregation: The ruleset leverages separate collections for user-specific data (`/users`) and business-specific data (`/smes`).
+ * This clear separation simplifies security logic, enhances query performance, and provides a strong security boundary between different tenants (SMEs) and users.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    //-------------------------------------------------------------------------
+    // Helper Functions
+    //-------------------------------------------------------------------------
+
+    /**
+     * Checks if the current user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the given userId.
+     * This is the primary function for validating data ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if a document exists before an update or delete operation.
+     * This prevents operations on non-existent documents, which is a security best practice.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * Checks if a user is a member of a given SME by looking up their user document.
+     * This is the core function for authorizing access to SME-related data.
+     * It performs a single `get` operation which is efficient and secure.
+     */
+    function isSmeMember(smeId) {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.smeId == smeId;
+    }
+
+    /**
+     * Combines SME membership check with an existence check for safe updates and deletes.
+     */
+    function isExistingSmeMember(smeId) {
+      return isSmeMember(smeId) && isExistingDoc();
+    }
+
+    //-------------------------------------------------------------------------
+    // Collections
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Controls access to SME profile documents.
+     * @path /smes/{smeId}
+     * @allow An authenticated user can create a new SME profile. A user who belongs to the SME can read, update, or delete it.
+     * @deny An anonymous user cannot access any SME data. A user from SME 'B' cannot access data for SME 'A'.
+     * @principle Enforces SME membership for data access, preventing cross-tenant data exposure. Allows any authenticated user to create an SME to facilitate onboarding.
+     */
+    match /smes/{smeId} {
+      allow get: if isSmeMember(smeId);
+      allow list: if false;
+      allow create: if isSignedIn() && request.resource.data.id == smeId;
+      allow update: if isExistingSmeMember(smeId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingSmeMember(smeId);
+
+      /**
+       * @description Controls access to an SME's financial statements.
+       * @path /smes/{smeId}/financialStatements/{financialStatementId}
+       * @allow A user belonging to the parent SME can create, read, update, and delete financial statements.
+       * @deny A user from a different SME cannot access these statements.
+       * @principle Inherits authorization from the parent SME document, ensuring consistent access control for nested data.
+       */
+      match /financialStatements/{financialStatementId} {
+        allow get: if isSmeMember(smeId);
+        allow list: if isSmeMember(smeId);
+        allow create: if isSmeMember(smeId) && request.resource.data.smeId == smeId;
+        allow update: if isExistingSmeMember(smeId) && request.resource.data.smeId == resource.data.smeId;
+        allow delete: if isExistingSmeMember(smeId);
+
+        /**
+         * @description Controls access to data extracted from a financial statement.
+         * @path /smes/{smeId}/financialStatements/{financialStatementId}/financialData/{financialDataId}
+         * @allow A user belonging to the parent SME can manage the extracted financial data.
+         * @deny Users from other SMEs are denied access.
+         * @principle Deeply nested data inherits security rules from its ancestors, maintaining a secure data hierarchy.
+         */
+        match /financialData/{financialDataId} {
+          allow get: if isSmeMember(smeId);
+          allow list: if isSmeMember(smeId);
+          allow create: if isSmeMember(smeId) && request.resource.data.financialStatementId == financialStatementId;
+          allow update: if isExistingSmeMember(smeId) && request.resource.data.financialStatementId == resource.data.financialStatementId;
+          allow delete: if isExistingSmeMember(smeId);
+        }
+      }
+
+      /**
+       * @description Controls access to an SME's bank integration credentials.
+       * @path /smes/{smeId}/bankIntegrations/{bankIntegrationId}
+       * @allow A user belonging to the SME can manage bank integrations.
+       * @deny Access is denied for any user not associated with this SME.
+       * @principle Secures sensitive data (like API keys) by strictly tying access to SME membership.
+       */
+      match /bankIntegrations/{bankIntegrationId} {
+        allow get: if isSmeMember(smeId);
+        allow list: if isSmeMember(smeId);
+        allow create: if isSmeMember(smeId) && request.resource.data.smeId == smeId;
+        allow update: if isExistingSmeMember(smeId) && request.resource.data.smeId == resource.data.smeId;
+        allow delete: if isExistingSmeMember(smeId);
+      }
+
+      /**
+       * @description Controls access to AI-generated financial recommendations for an SME.
+       * @path /smes/{smeId}/financialRecommendations/{financialRecommendationId}
+       * @allow A user belonging to the SME can view and manage financial recommendations.
+       * @deny A user from another SME cannot see recommendations that are not their own.
+       * @principle Protects proprietary business insights by restricting access to authorized SME members.
+       */
+      match /financialRecommendations/{financialRecommendationId} {
+        allow get: if isSmeMember(smeId);
+        allow list: if isSmeMember(smeId);
+        allow create: if isSmeMember(smeId) && request.resource.data.smeId == smeId;
+        allow update: if isExistingSmeMember(smeId) && request.resource.data.smeId == resource.data.smeId;
+        allow delete: if isExistingSmeMember(smeId);
+      }
+      
+      /**
+       * @description Controls access to the SME's logo document.
+       * @path /smes/{smeId}/logo/logo
+       * @allow A user belonging to the SME can create, read, update, or delete the company logo.
+       * @deny A user from a different SME cannot modify another company's logo.
+       * @principle Enforces SME membership for managing branding assets. The path refers to a specific document ID 'logo'.
+       */
+      match /logo/logo {
+        allow get: if isSmeMember(smeId);
+        allow list: if false; // This is a specific document, listing is not applicable.
+        allow create: if isSmeMember(smeId) && request.resource.data.smeId == smeId;
+        allow update: if isExistingSmeMember(smeId) && request.resource.data.smeId == resource.data.smeId;
+        allow delete: if isExistingSmeMember(smeId);
+      }
+    }
+
+    /**
+     * @description Controls access to user profile documents.
+     * @path /users/{userId}
+     * @allow A user can create their own profile document. (create). A user can read, update, and delete their own profile. (get, update, delete).
+     * @deny A user cannot access or modify another user's profile. Listing all users is forbidden.
+     * @principle Restricts access to a user's own data tree using path-based ownership.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwner(userId) && isExistingDoc() && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId) && isExistingDoc();
+
+      /**
+       * @description Controls access to a user's personalized theme settings.
+       * @path /users/{userId}/themeSettings/{themeSettingId}
+       * @allow The owner of the user profile can manage their own theme settings.
+       * @deny User 'A' cannot see or change the theme for user 'B'.
+       * @principle Enforces strict data ownership for user-specific configuration data.
+       */
+      match /themeSettings/{themeSettingId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isOwner(userId) && isExistingDoc() && request.resource.data.userId == resource.data.userId;
+        allow delete: if isOwner(userId) && isExistingDoc();
+      }
+
+      /**
+       * @description Controls access to a user's personalized button settings.
+       * @path /users/{userId}/buttonSettings/{buttonSettingId}
+       * @allow The owner of the user profile can manage their own button settings.
+       * @deny User 'A' cannot enable or disable buttons for user 'B'.
+       * @principle Enforces strict data ownership for user-specific UI preferences.
+       */
+      match /buttonSettings/{buttonSettingId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isOwner(userId) && isExistingDoc() && request.resource.data.userId == resource.data.userId;
+        allow delete: if isOwner(userId) && isExistingDoc();
+      }
+    }
+  }
+}

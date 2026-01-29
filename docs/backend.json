@@ -1,0 +1,494 @@
+{
+  "entities": {
+    "SME": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SME",
+      "type": "object",
+      "description": "Represents a Small and Medium Enterprise using the platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SME entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the SME."
+        },
+        "industry": {
+          "type": "string",
+          "description": "The industry the SME operates in (Manufacturing, Retail, etc.)."
+        },
+        "language": {
+          "type": "string",
+          "description": "The primary language used by the SME (English, Hindi, etc.)."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "industry",
+        "language"
+      ]
+    },
+    "FinancialStatement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FinancialStatement",
+      "type": "object",
+      "description": "Represents a financial statement uploaded by an SME.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the FinancialStatement entity."
+        },
+        "smeId": {
+          "type": "string",
+          "description": "Reference to SME. (Relationship: SME 1:N FinancialStatement)"
+        },
+        "statementType": {
+          "type": "string",
+          "description": "The type of financial statement (e.g., Balance Sheet, Income Statement)."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "The date the financial statement was uploaded.",
+          "format": "date-time"
+        },
+        "fileLocation": {
+          "type": "string",
+          "description": "The location where the financial statement file is stored."
+        }
+      },
+      "required": [
+        "id",
+        "smeId",
+        "statementType",
+        "uploadDate",
+        "fileLocation"
+      ]
+    },
+    "FinancialData": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FinancialData",
+      "type": "object",
+      "description": "Represents extracted financial data from a financial statement.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the FinancialData entity."
+        },
+        "financialStatementId": {
+          "type": "string",
+          "description": "Reference to FinancialStatement. (Relationship: FinancialStatement 1:N FinancialData)"
+        },
+        "revenue": {
+          "type": "number",
+          "description": "The revenue extracted from the financial statement."
+        },
+        "costOfGoodsSold": {
+          "type": "number",
+          "description": "The cost of goods sold extracted from the financial statement."
+        },
+        "operatingExpenses": {
+          "type": "number",
+          "description": "The operating expenses extracted from the financial statement."
+        },
+        "netIncome": {
+          "type": "number",
+          "description": "The net income extracted from the financial statement."
+        }
+      },
+      "required": [
+        "id",
+        "financialStatementId",
+        "revenue",
+        "costOfGoodsSold",
+        "operatingExpenses",
+        "netIncome"
+      ]
+    },
+    "BankIntegration": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "BankIntegration",
+      "type": "object",
+      "description": "Represents a bank API integration for an SME.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the BankIntegration entity."
+        },
+        "smeId": {
+          "type": "string",
+          "description": "Reference to SME. (Relationship: SME 1:N BankIntegration)"
+        },
+        "apiName": {
+          "type": "string",
+          "description": "The name of the bank API (e.g., Stripe, PayPal)."
+        },
+        "apiKey": {
+          "type": "string",
+          "description": "The API key for the bank integration."
+        },
+        "accountNumber": {
+          "type": "string",
+          "description": "The account number associated with the bank integration."
+        }
+      },
+      "required": [
+        "id",
+        "smeId",
+        "apiName",
+        "apiKey",
+        "accountNumber"
+      ]
+    },
+    "FinancialRecommendation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FinancialRecommendation",
+      "type": "object",
+      "description": "Represents a financial recommendation generated for an SME.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the FinancialRecommendation entity."
+        },
+        "smeId": {
+          "type": "string",
+          "description": "Reference to SME. (Relationship: SME 1:N FinancialRecommendation)"
+        },
+        "recommendationType": {
+          "type": "string",
+          "description": "The type of financial recommendation (e.g., Cost Optimization, Product Selection)."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the financial recommendation."
+        },
+        "confidenceLevel": {
+          "type": "number",
+          "description": "A number between 0 and 1 that represents AI model's confidence level in the recommendation. Value of 1 representing complete confidence, and 0 representing no confidence."
+        }
+      },
+      "required": [
+        "id",
+        "smeId",
+        "recommendationType",
+        "description",
+        "confidenceLevel"
+      ]
+    },
+    "ThemeSetting": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ThemeSetting",
+      "type": "object",
+      "description": "Represents theme settings for the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ThemeSetting entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 ThemeSetting)"
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Indicates whether dark mode is enabled."
+        },
+        "primaryColor": {
+          "type": "string",
+          "description": "The primary color of the theme."
+        },
+        "backgroundColor": {
+          "type": "string",
+          "description": "The background color of the theme."
+        },
+        "accentColor": {
+          "type": "string",
+          "description": "The accent color of the theme."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "darkMode",
+        "primaryColor",
+        "backgroundColor",
+        "accentColor"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user.",
+          "format": "email"
+        },
+        "smeId": {
+          "type": "string",
+          "description": "Reference to SME. (Relationship: SME 1:N User)"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the user."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "smeId",
+        "firstName",
+        "lastName"
+      ]
+    },
+    "Logo": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Logo",
+      "type": "object",
+      "description": "Represents a logo image.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Logo entity."
+        },
+        "smeId": {
+          "type": "string",
+          "description": "Reference to SME. (Relationship: SME 1:1 Logo)"
+        },
+        "imageUri": {
+          "type": "string",
+          "description": "The URI where the logo image is stored."
+        }
+      },
+      "required": [
+        "id",
+        "smeId",
+        "imageUri"
+      ]
+    },
+    "ButtonSetting": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ButtonSetting",
+      "type": "object",
+      "description": "Represents settings for a button (e.g., enabled/disabled).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ButtonSetting entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N ButtonSetting)"
+        },
+        "buttonName": {
+          "type": "string",
+          "description": "The name of the button."
+        },
+        "isEnabled": {
+          "type": "boolean",
+          "description": "Indicates whether the button is enabled."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "buttonName",
+        "isEnabled"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/smes/{smeId}",
+        "definition": {
+          "entityName": "SME",
+          "schema": {
+            "$ref": "#/backend/entities/SME"
+          },
+          "description": "Stores SME profile information.",
+          "params": [
+            {
+              "name": "smeId",
+              "description": "Unique identifier for the SME."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user information. Associated with an smeId.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/smes/{smeId}/financialStatements/{financialStatementId}",
+        "definition": {
+          "entityName": "FinancialStatement",
+          "schema": {
+            "$ref": "#/backend/entities/FinancialStatement"
+          },
+          "description": "Stores financial statements uploaded by SMEs.",
+          "params": [
+            {
+              "name": "smeId",
+              "description": "Unique identifier for the SME."
+            },
+            {
+              "name": "financialStatementId",
+              "description": "Unique identifier for the financial statement."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/smes/{smeId}/financialStatements/{financialStatementId}/financialData/{financialDataId}",
+        "definition": {
+          "entityName": "FinancialData",
+          "schema": {
+            "$ref": "#/backend/entities/FinancialData"
+          },
+          "description": "Stores extracted financial data from financial statements.",
+          "params": [
+            {
+              "name": "smeId",
+              "description": "Unique identifier for the SME."
+            },
+            {
+              "name": "financialStatementId",
+              "description": "Unique identifier for the financial statement."
+            },
+            {
+              "name": "financialDataId",
+              "description": "Unique identifier for the financial data."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/smes/{smeId}/bankIntegrations/{bankIntegrationId}",
+        "definition": {
+          "entityName": "BankIntegration",
+          "schema": {
+            "$ref": "#/backend/entities/BankIntegration"
+          },
+          "description": "Stores bank integration details for each SME.",
+          "params": [
+            {
+              "name": "smeId",
+              "description": "Unique identifier for the SME."
+            },
+            {
+              "name": "bankIntegrationId",
+              "description": "Unique identifier for the bank integration."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/smes/{smeId}/financialRecommendations/{financialRecommendationId}",
+        "definition": {
+          "entityName": "FinancialRecommendation",
+          "schema": {
+            "$ref": "#/backend/entities/FinancialRecommendation"
+          },
+          "description": "Stores financial recommendations generated for each SME.",
+          "params": [
+            {
+              "name": "smeId",
+              "description": "Unique identifier for the SME."
+            },
+            {
+              "name": "financialRecommendationId",
+              "description": "Unique identifier for the financial recommendation."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/themeSettings/{themeSettingId}",
+        "definition": {
+          "entityName": "ThemeSetting",
+          "schema": {
+            "$ref": "#/backend/entities/ThemeSetting"
+          },
+          "description": "Stores theme settings specific to each user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user."
+            },
+            {
+              "name": "themeSettingId",
+              "description": "Unique identifier for the theme setting."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/smes/{smeId}/logo/logo",
+        "definition": {
+          "entityName": "Logo",
+          "schema": {
+            "$ref": "#/backend/entities/Logo"
+          },
+          "description": "Stores the logo for each SME.",
+          "params": [
+            {
+              "name": "smeId",
+              "description": "Unique identifier for the SME."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/buttonSettings/{buttonSettingId}",
+        "definition": {
+          "entityName": "ButtonSetting",
+          "schema": {
+            "$ref": "#/backend/entities/ButtonSetting"
+          },
+          "description": "Stores button settings for each user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user."
+            },
+            {
+              "name": "buttonSettingId",
+              "description": "Unique identifier for the button setting."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence and facilitate secure data access for the SME Financial Navigator application. Key design decisions are driven by the need to denormalize authorization data to avoid complex security rules involving `get()` calls, which can hinder atomic operations and scalability.\n\n*   **SMEs Collection:** The `/smes` collection stores SME profile information. SME ID is used as the document ID.\n*   **Users Collection:** The `/users` collection stores user information. User ID is used as the document ID, each user is associated with an `smeId`.\n*   **Financial Statements:** The `/smes/{smeId}/financialStatements` subcollection stores financial statements uploaded by SMEs. This parent-child relationship uses path-based ownership, which is highly secure and makes ownership-based security rules simple and efficient. \n*   **Financial Data:** The `/smes/{smeId}/financialStatements/{financialStatementId}/financialData` subcollection stores the extracted financial data from the financial statements. This continues the path-based ownership structure for nested data.\n*   **Bank Integrations:** The `/smes/{smeId}/bankIntegrations` subcollection stores bank integration details for each SME.\n*   **Financial Recommendations:** The `/smes/{smeId}/financialRecommendations` subcollection stores financial recommendations generated for each SME.\n*   **Theme Settings:** The `/users/{userId}/themeSettings` subcollection stores theme settings specific to each user. Using path-based ownership ensures that only the user can access their theme settings. This parent-child relationship uses path-based ownership, which is highly secure and makes ownership-based security rules simple and efficient.\n*   **Logos:** The `/smes/{smeId}/logo` stores the logo for each SME. The document ID is set to \"logo\".\n*   **Button Settings:** The `/users/{userId}/buttonSettings` subcollection stores button settings for each user. This parent-child relationship uses path-based ownership, which is highly secure and makes ownership-based security rules simple and efficient.\n\n**Authorization Independence:** Authorization Independence is achieved by using path-based ownership for user-specific and SME-specific data. This eliminates the need for `get()` calls in security rules, improving performance and security.\n\n**QAPs (Rules are not Filters):** Secure list operations (QAPs) are supported by segregating data into collections and subcollections with consistent security requirements. For instance, financial statements are stored under the SME's document, allowing straightforward rules based on the `smeId` parameter. Segregation avoids mixing data with different access needs within the same collection."
+  }
+}
