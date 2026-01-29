@@ -10,11 +10,11 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth, useFirestore, useUser, setDocumentNonBlocking } from '@/firebase';
+import { useAuth, useFirestore, useUser } from '@/firebase';
 import {
   createUserWithEmailAndPassword,
 } from 'firebase/auth';
-import { doc, collection } from 'firebase/firestore';
+import { doc, collection, setDoc } from 'firebase/firestore';
 import { Bot } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -67,7 +67,7 @@ export default function SignupPage() {
           industry: 'Not specified',
           language: 'English',
         };
-        setDocumentNonBlocking(smeDocRef, smeData, {});
+        await setDoc(smeDocRef, smeData);
 
         // Create a user profile document
         const userDocRef = doc(firestore, 'users', user.uid);
@@ -78,7 +78,7 @@ export default function SignupPage() {
           lastName,
           smeId: smeDocRef.id,
         };
-        setDocumentNonBlocking(userDocRef, userData, {});
+        await setDoc(userDocRef, userData);
         
         toast({
           title: 'Account created!',
@@ -89,10 +89,25 @@ export default function SignupPage() {
       }
     } catch (error: any) {
       setLoading(false);
+      let errorMessage = 'An unknown error occurred.';
+      switch(error.code) {
+        case 'auth/email-already-in-use':
+          errorMessage = 'This email address is already in use by another account.';
+          break;
+        case 'auth/invalid-email':
+          errorMessage = 'Please enter a valid email address.';
+          break;
+        case 'auth/weak-password':
+          errorMessage = 'The password is too weak. Please use at least 6 characters.';
+          break;
+        default:
+          errorMessage = error.message;
+          break;
+      }
       toast({
         variant: 'destructive',
         title: 'Sign up failed',
-        description: error.message,
+        description: errorMessage,
       });
     }
   };
