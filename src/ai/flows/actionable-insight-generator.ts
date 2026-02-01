@@ -19,6 +19,9 @@ const ActionableInsightInputSchema = z.object({
       "A financial statement file (PDF, CSV, or XLSX) as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
   industry: z.string().describe('The industry of the business.'),
+  language: z
+    .string()
+    .describe('The language for the output (e.g., English, Hindi).'),
 });
 
 export type ActionableInsightInput = z.infer<typeof ActionableInsightInputSchema>;
@@ -62,6 +65,8 @@ const insightPrompt = ai.definePrompt({
   Provide a detailed assessment of creditworthiness and highlight potential financial risks.
 
   Format your output clearly and concisely, with specific recommendations for each area.
+
+  Your entire response must be in the following language: {{{language}}}.
   `,
 });
 

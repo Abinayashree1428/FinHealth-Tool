@@ -29,6 +29,8 @@ const industries = [
   'Other',
 ];
 
+const languages = ['English', 'Hindi'];
+
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
@@ -74,24 +76,42 @@ export default function FinancialInputForm({ errors }: FinancialInputFormProps) 
         Upload your company&apos;s latest financial statement. The AI will
         analyze it to provide personalized insights and recommendations.
       </p>
-      <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <FileUploader errors={errors?.financialStatementFile} />
 
-        <div className="space-y-2">
-          <Label htmlFor="industry">Industry</Label>
-          <Select name="industry" required>
-            <SelectTrigger>
-              <SelectValue placeholder="Select your industry" />
-            </SelectTrigger>
-            <SelectContent>
-              {industries.map(industry => (
-                <SelectItem key={industry} value={industry}>
-                  {industry}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {errors?.industry && <FormError message={errors.industry[0]} />}
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="industry">Industry</Label>
+            <Select name="industry" required>
+              <SelectTrigger>
+                <SelectValue placeholder="Select your industry" />
+              </SelectTrigger>
+              <SelectContent>
+                {industries.map(industry => (
+                  <SelectItem key={industry} value={industry}>
+                    {industry}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors?.industry && <FormError message={errors.industry[0]} />}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="language">Output Language</Label>
+            <Select name="language" required>
+              <SelectTrigger>
+                <SelectValue placeholder="Select language" />
+              </SelectTrigger>
+              <SelectContent>
+                {languages.map(lang => (
+                  <SelectItem key={lang} value={lang}>
+                    {lang}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors?.language && <FormError message={errors.language[0]} />}
+          </div>
         </div>
       </div>
 

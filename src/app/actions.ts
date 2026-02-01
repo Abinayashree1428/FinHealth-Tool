@@ -27,6 +27,7 @@ const FormSchema = z.object({
       'Invalid file format. Only PDF, CSV, and XLSX are supported.'
     ),
   industry: z.string().min(1, 'Please select an industry.'),
+  language: z.string().min(1, 'Please select a language.'),
 });
 
 export type AnalysisState = {
@@ -34,6 +35,7 @@ export type AnalysisState = {
   errors?: {
     financialStatementFile?: string[];
     industry?: string[];
+    language?: string[];
     [key: string]: string[] | undefined;
   };
   analysis?: {
@@ -49,6 +51,7 @@ export async function getFinancialAnalysis(
   const validatedFields = FormSchema.safeParse({
     financialStatementFile: formData.get('financialStatementFile'),
     industry: formData.get('industry'),
+    language: formData.get('language'),
   });
 
   if (!validatedFields.success) {
@@ -59,7 +62,7 @@ export async function getFinancialAnalysis(
     };
   }
 
-  const { financialStatementFile, industry } = validatedFields.data;
+  const { financialStatementFile, industry, language } = validatedFields.data;
 
   // Convert file to data URI
   const buffer = await financialStatementFile.arrayBuffer();
@@ -68,7 +71,8 @@ export async function getFinancialAnalysis(
 
   // Prepare input for AI flows.
   const flowInput = {
-    industry: industry,
+    industry,
+    language,
     financialStatementDataUri: dataUri,
   };
 

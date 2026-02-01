@@ -16,11 +16,14 @@ const FinancialRiskAssessmentInputSchema = z.object({
     "A financial statement file (PDF, CSV, or XLSX) as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
   ),
   industry: z.string().describe('The industry the company operates in.'),
+  language: z
+    .string()
+    .describe('The language for the output (e.g., English, Hindi).'),
 });
 export type FinancialRiskAssessmentInput = z.infer<typeof FinancialRiskAssessmentInputSchema>;
 
 const FinancialRiskAssessmentOutputSchema = z.object({
-  creditworthiness: z.string().describe('AI assessment of the company\'s creditworthiness.'),
+  creditworthiness: z.string().describe("AI assessment of the company's creditworthiness."),
   financialRisks: z.string().describe('Identified potential financial risks for the company.'),
   recommendations: z.string().describe('Actionable recommendations to mitigate identified financial risks.'),
 });
@@ -43,6 +46,8 @@ const prompt = ai.definePrompt({
   Financial Statement: {{media url=financialStatementDataUri}}
 
   Your assessment should cover creditworthiness, potential financial risks, and recommendations for improvement. Adhere to the output schema descriptions when producing the response.
+  
+  Your entire response must be in the following language: {{{language}}}.
   `,
 });
 
