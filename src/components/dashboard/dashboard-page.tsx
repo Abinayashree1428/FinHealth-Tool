@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormState } from 'react-dom';
+import { useActionState, useEffect, useRef } from 'react';
 import { getFinancialAnalysis, type AnalysisState } from '@/app/actions';
 import FinancialInputForm from './financial-input-form';
 import RiskAssessmentDisplay from './risk-assessment-display';
@@ -8,7 +8,6 @@ import ActionableInsightsDisplay from './actionable-insights-display';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { BarChart, CreditCard, TrendingUp, Lightbulb } from 'lucide-react';
 import KpiCard from './kpi-card';
-import { useEffect, useRef } from 'react';
 
 const initialState: AnalysisState = {
   message: null,
@@ -16,7 +15,7 @@ const initialState: AnalysisState = {
 };
 
 export default function DashboardPage() {
-  const [state, formAction] = useFormState(getFinancialAnalysis, initialState);
+  const [state, formAction] = useActionState(getFinancialAnalysis, initialState);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
