@@ -14,7 +14,7 @@ import { useAuth, useFirestore, useUser } from '@/firebase';
 import {
   createUserWithEmailAndPassword,
 } from 'firebase/auth';
-import { doc, collection, setDoc } from 'firebase/firestore';
+import { doc, collection, writeBatch } from 'firebase/firestore';
 import { Bot } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -56,9 +56,11 @@ export default function SignupPage() {
 
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
+      const newUser = userCredential.user;
 
-      if (user) {
+      if (newUser) {
+        const batch = writeBatch(firestore);
+
         // Create a new SME document with an auto-generated ID
         const smeDocRef = doc(collection(firestore, 'smes'));
         const smeData = {
@@ -67,19 +69,21 @@ export default function SignupPage() {
           industry: 'Not specified',
           language: 'English',
         };
-        await setDoc(smeDocRef, smeData);
+        batch.set(smeDocRef, smeData);
 
         // Create a user profile document
-        const userDocRef = doc(firestore, 'users', user.uid);
+        const userDocRef = doc(firestore, 'users', newUser.uid);
         const userData = {
-          id: user.uid,
-          email: user.email,
+          id: newUser.uid,
+          email: newUser.email,
           firstName,
           lastName,
           smeId: smeDocRef.id,
         };
-        await setDoc(userDocRef, userData);
+        batch.set(userDocRef, userData);
         
+        await batch.commit();
+
         toast({
           title: 'Account created!',
           description: 'You will be redirected to the dashboard.',
@@ -129,7 +133,7 @@ export default function SignupPage() {
           </div>
           <CardTitle className="font-headline text-3xl">Create an Account</CardTitle>
           <CardDescription>
-            Join SME Financial Navigator today.
+            Join the Financial Health Assessment Tool today.
           </CardDescription>
         </CardHeader>
         <CardContent>

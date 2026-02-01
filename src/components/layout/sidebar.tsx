@@ -21,7 +21,7 @@ export default function AppSidebar() {
           <div className="p-2 rounded-lg bg-primary/20 text-primary">
             <Bot size={24} />
           </div>
-          <h1 className="font-headline text-xl font-bold">SME Nav</h1>
+          <h1 className="font-headline text-xl font-bold">FinHealth Tool</h1>
         </div>
       </SidebarHeader>
       <SidebarContent>

@@ -15,17 +15,30 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 
 export default function Header() {
   const userAvatar = getPlaceholderImage('user-avatar');
   const { user } = useUser();
   const auth = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   const handleLogout = async () => {
+    if (!auth) return;
     await auth.signOut();
     router.push('/login');
+  };
+
+  const getTitle = () => {
+    if (pathname === '/') {
+      return 'Dashboard';
+    }
+    if (pathname.startsWith('/settings')) {
+      return 'Settings';
+    }
+    const title = pathname.split('/').pop()?.replace(/-/g, ' ');
+    return title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Dashboard';
   };
 
   return (
@@ -33,7 +46,7 @@ export default function Header() {
       <div className="flex items-center gap-2">
         <SidebarTrigger className="md:hidden" />
         <h1 className="font-headline text-xl font-semibold md:text-2xl">
-          Dashboard
+          {getTitle()}
         </h1>
       </div>
       <div className="flex items-center gap-4">

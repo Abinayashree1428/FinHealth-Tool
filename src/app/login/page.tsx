@@ -93,7 +93,7 @@ export default function LoginPage() {
           </div>
           <CardTitle className="font-headline text-3xl">Welcome Back</CardTitle>
           <CardDescription>
-            Sign in to access your financial navigator.
+            Sign in to access your financial health assessment tool.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -12,8 +12,8 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 
 export const metadata: Metadata = {
-  title: 'SME Financial Navigator',
-  description: 'AI-powered financial health assessment for SMEs.',
+  title: 'Financial Health Assessment Tool',
+  description: 'AI-powered financial health assessment for your business.',
 };
 
 export default function RootLayout({
