@@ -3,11 +3,10 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useFirestore, useUser, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { useFirestore, useUser, useDoc, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export default function AccountSettings() {
   const { user } = useUser();
@@ -48,27 +47,37 @@ export default function AccountSettings() {
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !smeData) return;
+    if (!userDocRef || !smeDocRef) return;
     setLoading(true);
     
     try {
-      if (userDocRef) {
-          updateDocumentNonBlocking(userDocRef, { firstName, lastName });
-      }
-      if (smeDocRef) {
-          updateDocumentNonBlocking(smeDocRef, { name: smeName });
-      }
+      const userUpdateData = { firstName, lastName };
+      await updateDoc(userDocRef, userUpdateData);
+
+      const smeUpdateData = { name: smeName };
+      await updateDoc(smeDocRef, smeUpdateData);
 
       toast({
         title: 'Success',
         description: 'Your information has been updated.',
       });
     } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not update your information.',
+      const isPermissionError = error.code === 'permission-denied';
+      
+      const permissionError = new FirestorePermissionError({
+        path: userDocRef.path,
+        operation: 'update',
+        requestResourceData: { firstName, lastName },
       });
+      errorEmitter.emit('permission-error', permissionError);
+
+      if (!isPermissionError) {
+        toast({
+          variant: 'destructive',
+          title: 'Error updating information',
+          description: error.message || 'An unknown error occurred.',
+        });
+      }
     } finally {
       setLoading(false);
     }

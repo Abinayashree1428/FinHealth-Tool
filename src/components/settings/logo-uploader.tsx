@@ -3,12 +3,11 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useDoc, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useDoc, useFirestore, useUser, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export default function LogoUploader() {
   const { user } = useUser();
@@ -43,17 +42,38 @@ export default function LogoUploader() {
     if (!logoDocRef || !userData?.smeId) return;
 
     setLoading(true);
-    setDocumentNonBlocking(logoDocRef, {
+    const newLogoData = {
         id: 'logo',
         smeId: userData.smeId,
         imageUri: logoUrl,
-      }, { merge: true });
-      
-    toast({
-        title: 'Success',
-        description: 'Logo URL has been saved.',
-    });
-    setLoading(false);
+    };
+    
+    try {
+        await setDoc(logoDocRef, newLogoData, { merge: true });
+        toast({
+            title: 'Success',
+            description: 'Logo URL has been saved.',
+        });
+    } catch(error: any) {
+        const isPermissionError = error.code === 'permission-denied';
+        
+        const permissionError = new FirestorePermissionError({
+            path: logoDocRef.path,
+            operation: 'write',
+            requestResourceData: newLogoData
+        });
+        errorEmitter.emit('permission-error', permissionError);
+
+        if (!isPermissionError) {
+             toast({
+                variant: 'destructive',
+                title: 'Error saving logo',
+                description: error.message || 'An unknown error occurred.',
+            });
+        }
+    } finally {
+        setLoading(false);
+    }
   };
   
   if (isLoading) {
